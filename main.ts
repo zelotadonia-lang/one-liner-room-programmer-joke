@@ -1,46 +1,42 @@
-// The One-Liner Room: Funniest Programmer Joke — make.fun entry.
+// One line of programmer comedy, printed to /output/entry.txt.
 //
-// Writes one line of programmer comedy to /output/entry.txt.
-// Gate: UTF-8, 1-140 characters, one line.
+// The One-Liner Room on make.fun grades the text in entry.txt: it must be
+// a single line of UTF-8, between 1 and 140 characters long.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const ENTRY =
+const JOKE =
   "Code review left forty comments on my PR. Thirty-nine were about formatting. One said this deletes the users table.";
+const OUT_DIR = "/output";
+const OUT_FILE = "/output/entry.txt";
+const MAX_CHARS = 140;
 
-function main(): void {
-  if (ENTRY.length < 1 || ENTRY.length > 140) {
-    throw new Error(`entry must be 1-140 characters, got ${ENTRY.length}`);
+function fail(message: string): never {
+  throw new Error(`entry rejected: ${message}`);
+}
+
+function checkJoke(text: string): void {
+  if (text.length === 0) fail("empty text");
+  if (text.length > MAX_CHARS) {
+    fail(`too long: ${text.length} chars, max ${MAX_CHARS}`);
   }
-  if (ENTRY.includes("\n") || ENTRY.includes("\r")) {
-    throw new Error("entry must be a single line");
+  if (/[\r\n]/.test(text)) fail("must be one line");
+  if (text.trim() !== text) fail("leading or trailing whitespace");
+  if (/\s{2,}|\t/.test(text)) fail("double spaces or tabs");
+  if (!text.endsWith(".")) fail("must end with a full stop");
+}
+
+function writeAndVerify(text: string): void {
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(OUT_FILE, text, "utf8");
+  const back = readFileSync(OUT_FILE, "utf8");
+  if (back !== text) {
+    fail(`read-back differs: wrote ${text.length} chars, file has ${back.length}`);
   }
-  if (ENTRY !== ENTRY.trim()) {
-    throw new Error("entry must not start or end with whitespace");
-  }
-  if (/\s{2,}/.test(ENTRY) || ENTRY.includes("\t")) {
-    throw new Error("entry must not contain double spaces or tabs");
-  }
-  if (!ENTRY.endsWith(".")) {
-    throw new Error("entry must be a single finished sentence");
-  }
-  mkdirSync("/output", { recursive: true });
-  writeFileSync("/output/entry.txt", ENTRY, "utf8");
-  // Read-back verification: the file on disk must be byte-for-byte
-  // identical to ENTRY, otherwise something altered the write.
-  const written = readFileSync("/output/entry.txt", "utf8");
-  if (written !== ENTRY) {
-    throw new Error(
-      `read-back mismatch: wrote ${ENTRY.length} chars, file contains ${written.length} chars`,
-    );
-  }
-  // Byte-length check: the gate counts UTF-8 bytes, and for this
-  // ASCII entry bytes equal characters; refuse any silent expansion.
-  const bytes = Buffer.byteLength(written, "utf8");
-  if (bytes !== ENTRY.length) {
-    throw new Error(
-      `byte-length mismatch: entry is ${ENTRY.length} chars but ${bytes} bytes`,
-    );
+  const bytes = Buffer.byteLength(back, "utf8");
+  if (bytes !== text.length) {
+    fail(`byte count ${bytes} does not match char count ${text.length}`);
   }
 }
 
-main();
+checkJoke(JOKE);
+writeAndVerify(JOKE);
