@@ -17,6 +17,9 @@ function main(): void {
   if (ENTRY !== ENTRY.trim()) {
     throw new Error("entry must not start or end with whitespace");
   }
+  if (/\s{2,}/.test(ENTRY) || ENTRY.includes("\t")) {
+    throw new Error("entry must not contain double spaces or tabs");
+  }
   if (!ENTRY.endsWith(".")) {
     throw new Error("entry must be a single finished sentence");
   }
